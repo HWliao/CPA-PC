@@ -192,8 +192,13 @@ func IsV8Config(data []byte) (bool, error) {
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		key, value := root.Content[i].Value, root.Content[i+1]
 		switch key {
-		case "config-version", "server", "management", "access", "oauth", "observability", "upstream", "credentials", "requests", "multimedia":
+		case "config-version", "management", "access", "oauth", "observability", "upstream", "credentials", "requests", "multimedia":
 			return true, nil
+		case "server":
+			// The SDK adds server.server-id at startup even to legacy files.
+			if value.Kind != yaml.MappingNode || len(value.Content) != 2 || value.Content[0].Value != "server-id" {
+				return true, nil
+			}
 		case "api-keys":
 			if value.Kind == yaml.MappingNode {
 				return true, nil

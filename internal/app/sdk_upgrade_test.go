@@ -15,6 +15,52 @@ import (
 	sdkconfig "github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
 )
 
+func TestSDKServerIDPreservesLegacyConfigAcrossRestartAndMigration(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("port: 18317\ndata-dir: ./state\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := pcconfig.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := loadCPAConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.ServerID == "" {
+		t.Fatal("SDK did not create a server ID")
+	}
+
+	restarted, err := pcconfig.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := loadCPAConfig(restarted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.ServerID != first.ServerID || second.Port != 18317 || restarted.Runtime.DataDir != filepath.Join(dir, "state") {
+		t.Fatal("legacy config changed on restart after the SDK saved its server ID")
+	}
+
+	migration, err := MigrateConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if migration.AlreadyV8 {
+		t.Fatal("a server ID alone must not count as migration")
+	}
+	migrated, err := sdkconfig.LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if migrated.ServerID != first.ServerID {
+		t.Fatalf("migration changed the server ID: %q to %q", first.ServerID, migrated.ServerID)
+	}
+}
+
 func TestSDKConfigWritePreservesNewSettingsAndCompanion(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
