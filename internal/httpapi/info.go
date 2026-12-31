@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -179,6 +180,21 @@ func RegisterRoutesWithOptions(engine *gin.Engine, opts RouteOptions) {
 	managementRoute := func(method, path string, handler gin.HandlerFunc) {
 		engine.Handle(method, "/v0/management"+path, handler)
 		engine.Handle(method, "/v8/management/cpa-pc"+path, handler)
+	}
+
+	if opts.Config != nil && opts.Config.Runtime.ConfigPath != "" {
+		companion := filepath.Join(filepath.Dir(opts.Config.Runtime.ConfigPath), pcconfig.CPAConfigFileName)
+		engine.GET("/v8/management/cpa-pc/config-write-status", func(c *gin.Context) {
+			if !protected(c) {
+				return
+			}
+			_, err := os.Stat(companion)
+			if err != nil && !os.IsNotExist(err) {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "read_cpa_pc_config_failed"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"migrationRequired": os.IsNotExist(err)})
+		})
 	}
 
 	managementRoute(http.MethodGet, "/usage", func(c *gin.Context) {

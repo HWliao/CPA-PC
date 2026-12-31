@@ -143,9 +143,8 @@ management:
   # Disable the bundled management control panel asset download and HTTP route when true.
   disable-control-panel: false
 
-  # Disable automatic periodic background updates of the management panel from GitHub (default: false).
-  # When enabled, the panel is only downloaded on first access if missing, and never auto-updated afterward.
-  # disable-auto-update-panel: false
+  # Keep CPA-PC's packaged management page. A missing page may still be downloaded on first access.
+  disable-auto-update-panel: true
 
   # Base URL of remote management API when using TUI client mode (cliproxyapi --tui).
   # Defaults to http://127.0.0.1:<port> if not set. Can also be set via --management-base-url.

@@ -5,16 +5,14 @@
 - `internal/app` wires CLIProxyAPI SDK startup, config pass-through, `MANAGEMENT_STATIC_PATH`, usage plugin registration, and file logging.
 - `internal/httpapi` owns CPA-PC extra routes such as `/cpa-pc/info`, `/usage-service/*`, `/v8/management/cpa-pc/usage*`, model prices, and API-key aliases. SDK-owned management endpoints use `/v8/management/*`; CPA-PC retains its older `/v0/management/*` extensions as compatibility aliases.
 - `internal/store` is the local SQLite store using `modernc.org/sqlite`; no external SQLite service is required.
-- `web/` is the React/Vite management UI source. `static/management.html` is the generated single-file release asset and packaging input; rebuild it from `web/` instead of editing it by hand.
-- Generated/local directories are `dist/`, `data/`, `logs/`, `web/dist/`, and `node_modules/`.
+- `web-next/` is the active React/Vite management UI; `web/` preserves the previous source. `static/management.html` is the generated release asset. `static/management.legacy.html` is the v2.0.3 fallback.
+- Generated/local directories are `dist/`, `data/`, `logs/`, frontend `dist/`, and `node_modules/`.
 
 ## Commands
-- Use npm lockfiles, not yarn/pnpm. Root npm installs only packaging deps: `npm install`; frontend reproducible install: `npm --prefix web ci`.
+- Use npm lockfiles. Root npm installs only packaging deps: `npm install`; frontend reproducible install: `npm --prefix web-next ci`.
 - Backend full check: `go test ./...`; focused package/test: `go test ./internal/config` or `go test ./cmd/cpa-pc -run TestRunVersionDoesNotRequireConfig`.
 - Backend build/run: `go build ./cmd/cpa-pc`; run against a copied `config.yaml` with its sibling `cpa-pc.yaml`.
-- Frontend focused test: `npm --prefix web test -- src/utils/apiKeyHash.test.ts`; full web tests: `npm --prefix web test`.
-- Frontend checks: `npm --prefix web run lint`, `npm --prefix web run type-check`, `npm --prefix web run build`.
-- `npm --prefix web run build` runs `tsc && vite build && node scripts/copy-management-html.mjs`, then writes root `static/management.html`.
+- Frontend checks: `npm --prefix web-next run verify`. Build and publish to root `static/management.html`: `npm run build:web`.
 - Package existing static asset: `npm run package:windows -- --version dev`; rebuild web first: `npm run package:windows -- --version dev --build-frontend`; options: `npm run package:windows -- --help`.
 - Run `scripts/package-windows.ts` only through `npm run package:windows`; direct `node ...` fails when `npm_execpath` is absent.
 
@@ -26,16 +24,14 @@
 - Management calls use `Authorization: Bearer <management key>`; the example local key is `123456`.
 
 ## Frontend Notes
-- The upstream management frontend source is `D:\develop\source-workspace\Cli-Proxy-API-Management-Center`; CPA-PC's `web/` mainly extends its monitoring module.
-- Before upgrading `web/`, update the local upstream source project, compare its features with `./web`, and let the user decide which upstream changes to adopt or skip before applying them.
-- Vite uses `vite-plugin-singlefile`, inlines assets, disables CSS/code splitting, and aliases `@` to `web/src`.
+- Upstream sync: update `D:\develop\source-workspace\Cli-Proxy-API-Management-Center`, compare features with `web-next/`, and get the user's adoption decisions. See `web-next/README.md` for the pinned baseline and extension entry points.
+- Vite uses `vite-plugin-singlefile`, inlines assets, disables CSS/code splitting, and aliases `@` to `web-next/src`.
 - SCSS modules export camelCase names and automatically load `@use "@/styles/variables.scss" as *;`.
-- Routing uses `createHashRouter` in `web/src/App.tsx`; do not switch to browser-router URLs without adding server-side route support.
-- The API client rewrites deprecated `/generative-language-api-key` requests to `/gemini-api-key`; preserve this compatibility unless all callers/tests are updated.
+- Keep hash-based URLs; the SDK serves `/management.html`.
 
 ## Packaging And Windows Scripts
 - `scripts/package-windows.ts` builds `GOOS=windows`, `GOARCH=amd64`, `CGO_ENABLED=0`, then creates `dist/cpa-pc_<version>_windows_amd64/` and the same-name `.zip`.
-- Packaging requires root `static/management.html`, `config.example.yaml`, `cpa-pc.example.yaml`, `scripts/win/manage-cpa-pc.ps1`, and `scripts/win/start-cpa-pc.vbs`.
+- Packaging includes both management HTML versions. Roll back by replacing the served `management.html` with `management.legacy.html`.
 - `scripts/win/manage-cpa-pc.ps1 -Action status` is the safe smoke check. `create`, `start`, `stop`, and `remove` alter the local `CPAPCTask` scheduled task or local `cpa-pc` processes.
 - The documented release target is Windows amd64; ask before adding other OS targets, installers, or Windows service behavior.
 

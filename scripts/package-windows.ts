@@ -133,6 +133,8 @@ function main(): void {
   const packagePath = path.join(repoRoot, options.outputRoot, `cpa-pc_${safeVersion}_windows_amd64`);
   const zipPath = `${packagePath}.zip`;
   const staticSource = path.join(repoRoot, 'static', 'management.html');
+  const legacyStaticSource = path.join(repoRoot, 'static', 'management.legacy.html');
+  const managementLicense = path.join(repoRoot, 'web-next', 'LICENSE');
   const configSource = path.join(repoRoot, 'config.example.yaml');
   const companionSource = path.join(repoRoot, 'cpa-pc.example.yaml');
   const windowsScriptsSource = path.join(repoRoot, 'scripts', 'win');
@@ -141,14 +143,20 @@ function main(): void {
   if (options.buildFrontend) {
     const frontendEnv = { ...process.env };
     delete frontendEnv.VERSION;
-    runNpm(['--prefix', path.join(repoRoot, 'web'), 'run', 'build'], {
+    runNpm(['run', 'build:web'], {
       cwd: repoRoot,
       env: frontendEnv,
     });
   }
 
   if (!existsSync(staticSource)) {
-    throw new Error('static/management.html not found; run npm --prefix web run build or pass --build-frontend');
+    throw new Error('static/management.html not found; run npm run build:web or pass --build-frontend');
+  }
+  if (!existsSync(legacyStaticSource)) {
+    throw new Error('static/management.legacy.html not found');
+  }
+  if (!existsSync(managementLicense)) {
+    throw new Error('web-next/LICENSE not found');
   }
 
   if (!existsSync(configSource)) {
@@ -202,6 +210,8 @@ function main(): void {
   copyFileSync(configSource, path.join(packagePath, 'config.example.yaml'));
   copyFileSync(companionSource, path.join(packagePath, 'cpa-pc.example.yaml'));
   copyFileSync(staticSource, path.join(staticTargetDir, 'management.html'));
+  copyFileSync(legacyStaticSource, path.join(staticTargetDir, 'management.legacy.html'));
+  copyFileSync(managementLicense, path.join(packagePath, 'LICENSE-management-center'));
 
   for (const fileName of windowsScriptFiles) {
     copyFileSync(path.join(windowsScriptsSource, fileName), path.join(packagePath, fileName));

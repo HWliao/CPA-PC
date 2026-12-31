@@ -25,6 +25,7 @@ web/dist/
 dist/
 data/
 logs/
+!web-next/src/features/logs/
 
 # Go workspace file
 go.work

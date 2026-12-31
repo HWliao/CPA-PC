@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -57,6 +59,33 @@ func TestRegisterRoutesServesInfo(t *testing.T) {
 	}
 	if !got.Usage.Enabled {
 		t.Fatal("Usage.Enabled = false, want true")
+	}
+}
+
+func TestConfigWriteStatusRequiresMigrationUntilCompanionExists(t *testing.T) {
+	const path = "/v8/management/cpa-pc/config-write-status"
+	dir := t.TempDir()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	RegisterRoutesWithOptions(engine, RouteOptions{
+		Config: &pcconfig.Config{
+			Runtime: pcconfig.RuntimePaths{ConfigPath: filepath.Join(dir, "config.yaml")},
+		},
+		ManagementKey: "123456",
+	})
+	if rec := performRequest(engine, http.MethodGet, path, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want 401", rec.Code)
+	}
+	if rec := performRequest(engine, http.MethodGet, path, "123456"); rec.Code != http.StatusOK ||
+		rec.Body.String() != `{"migrationRequired":true}` {
+		t.Fatalf("without companion: %d %s", rec.Code, rec.Body)
+	}
+	if err := os.WriteFile(filepath.Join(dir, pcconfig.CPAConfigFileName), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rec := performRequest(engine, http.MethodGet, path, "123456"); rec.Code != http.StatusOK ||
+		rec.Body.String() != `{"migrationRequired":false}` {
+		t.Fatalf("with companion: %d %s", rec.Code, rec.Body)
 	}
 }
 

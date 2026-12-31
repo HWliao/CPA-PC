@@ -1,10 +1,10 @@
 {
   "name": "cpa-pc",
   "private": true,
-  "version": "2.0.3",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
-    "build:web": "npm --prefix web run build",
+    "build:web": "npm --prefix web-next run build && node scripts/copy-management-html.mjs",
     "package:windows": "node -r tsm scripts/package-windows.ts",
     "package:windows:full": "npm run package:windows -- --build-frontend"
   },

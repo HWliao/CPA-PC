@@ -37,7 +37,7 @@ npm run package:windows -- --version dev
 如果需要同时重新生成 `static/management.html`，先安装前端依赖，再传入 `--build-frontend`：
 
 ```powershell
-npm --prefix web ci
+npm --prefix web-next ci
 npm run package:windows -- --version dev --build-frontend
 ```
 
@@ -65,6 +65,10 @@ Copy-Item .\cpa-pc.example.yaml .\cpa-pc.yaml
 - Health check: `http://127.0.0.1:8317/healthz`
 - CPA-PC info: `http://127.0.0.1:8317/cpa-pc/info`
 
+### 管理页面回滚
+
+如需恢复上一版页面，在发布目录执行 `Copy-Item .\static\management.legacy.html .\static\management.html -Force`，然后刷新浏览器。只替换页面文件；程序、配置及 SQLite 数据可继续使用。使用现有 `config.yaml` 升级时，确认 `management.disable-auto-update-panel: true`，以免 SDK 的后台更新覆盖包内页面。
+
 ## 发布产物
 
 Windows amd64 打包会生成发布目录和同名 zip：
@@ -79,19 +83,21 @@ dist/
     cpa-pc.example.yaml
     static/
       management.html
+      management.legacy.html
     data/
     logs/
   cpa-pc_<version>_windows_amd64.zip
 ```
 
-`README.md` 和 `LICENSE` 会在存在时一并复制到发布目录。
+发布目录同时包含 CPA-PC 和上游管理前端的许可证。
 
 ## 项目结构
 
 ```text
 cmd/cpa-pc/                 Go 主程序入口
 internal/                   Go 应用包、配置、HTTP API、usage 和存储逻辑
-web/                        React/Vite 管理页面源码
+web-next/                   当前管理页面源码；CPA-PC 扩展在 src/cpaPc/
+web/                        上一版管理页面源码
 static/                     构建后的 management.html，打包时复制到发布目录
 scripts/package-windows.ts  Windows 发布目录和 zip 打包脚本
 scripts/win/                Windows 计划任务管理脚本和隐藏启动器
